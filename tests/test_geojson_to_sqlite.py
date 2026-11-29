@@ -443,3 +443,18 @@ def test_bundle_properties_spatialite(tmpdir):
         "properties": str,
         "geometry": float,  # no idea why this is float, but it's consistent
     }
+
+
+def test_alter_adds_properties_without_primary_key(tmp_path):
+    db_path = str(tmp_path / "features.db")
+    args = [db_path, "features", "-"]
+    feature = {"type": "Feature", "properties": {"name": "one"}, "geometry": None}
+    runner = CliRunner()
+    assert runner.invoke(cli.cli, args, input=json.dumps(feature)).exit_code == 0
+    feature["properties"] = {"name": "two", "height": 42}
+    result = runner.invoke(cli.cli, args + ["--alter"], input=json.dumps(feature))
+    assert result.exit_code == 0, result.exception
+    db = sqlite_utils.Database(db_path)
+    assert list(db.conn.execute("select name, height from features order by rowid")) == [
+        ("one", None), ("two", 42)
+    ]
