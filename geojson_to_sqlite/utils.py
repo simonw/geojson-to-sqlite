@@ -88,7 +88,9 @@ def import_features(
 
     else:
         db[table].insert_all(
-            yield_records(features, pk, properties, spatialite), conversions=conversions
+            yield_records(features, pk, properties, spatialite),
+            conversions=conversions,
+            alter=alter,
         )
 
     if spatial_index:
