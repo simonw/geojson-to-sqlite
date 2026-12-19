@@ -443,3 +443,26 @@ def test_bundle_properties_spatialite(tmpdir):
         "properties": str,
         "geometry": float,  # no idea why this is float, but it's consistent
     }
+
+
+def test_mixed_geometry_types(tmpdir):
+    db_path = str(tmpdir / "mixed.db")
+    ring = [[0, 0], [2, 0], [2, 2], [0, 0]]
+    geometries = [
+        {"type": "Polygon", "coordinates": [ring]},
+        {"type": "MultiPolygon", "coordinates": [[ring]]},
+        {"type": "Point", "coordinates": [1, 2]},
+    ]
+    collection = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"id": i}, "geometry": geometry}
+            for i, geometry in enumerate(geometries)
+        ],
+    }
+    result = CliRunner().invoke(
+        cli.cli, [db_path, "features", "-"], input=json.dumps(collection)
+    )
+    assert result.exit_code == 0, result.output
+    rows = sqlite_utils.Database(db_path)["features"].rows_where(order_by="id")
+    assert [json.loads(row["geometry"]) for row in rows] == geometries
